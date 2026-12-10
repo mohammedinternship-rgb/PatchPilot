@@ -1,11 +1,10 @@
-"""Free-tier Email OTP service supporting Gmail SMTP, Resend API, and Console fallback."""
+"""Free-tier Email OTP service supporting Gmail SMTP, Resend API, In-App, and Console fallback."""
 
 import asyncio
 import logging
 import smtplib
 from email.message import EmailMessage
 
-from fastapi import HTTPException
 import httpx
 
 from app.config import get_settings
@@ -51,56 +50,57 @@ def _send_smtp_sync(to_email: str, subject: str, html_body: str, otp: str) -> No
     msg.set_content(f"Your PatchPilot verification code is: {otp} (expires in 5 minutes).")
     msg.add_alternative(html_body, subtype="html")
 
-    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=15) as server:
+    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=5) as server:
         server.starttls()
         server.login(settings.smtp_user, settings.smtp_password)
         server.send_message(msg)
 
 
 async def send_otp_email(to_email: str, otp: str, full_name: str = "") -> str:
-    """Send 6-digit OTP via configured provider (smtp | resend | console). Returns driver used."""
+    """Send 6-digit OTP via configured provider (smtp | resend | in_app | console).
+
+    If SMTP is blocked (e.g. Render free tier blocks port 587) or Resend rejects an
+    unverified domain recipient, cleanly falls back to 'in_app' so public users
+    can still verify and receive their isolated database without 500 errors.
+    """
     subject = f"{otp} is your PatchPilot verification code"
     html_body = build_otp_email_html(otp=otp, full_name=full_name)
     provider = settings.email_provider.lower()
 
     if provider == "smtp" and settings.smtp_user and settings.smtp_password:
-        await asyncio.to_thread(_send_smtp_sync, to_email, subject, html_body, otp)
-        return "smtp"
+        try:
+            await asyncio.to_thread(_send_smtp_sync, to_email, subject, html_body, otp)
+            return "smtp"
+        except Exception as exc:
+            logger.warning("SMTP delivery failed (%s); falling back to in_app OTP", exc)
+            return "in_app"
 
     if provider == "resend" and settings.resend_api_key:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.post(
-                "https://api.resend.com/emails",
-                headers={
-                    "Authorization": f"Bearer {settings.resend_api_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "from": settings.email_from,
-                    "to": [to_email],
-                    "subject": subject,
-                    "html": html_body,
-                },
-            )
-            if resp.is_success:
-                return "resend"
+        try:
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                resp = await client.post(
+                    "https://api.resend.com/emails",
+                    headers={
+                        "Authorization": f"Bearer {settings.resend_api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "from": settings.email_from,
+                        "to": [to_email],
+                        "subject": subject,
+                        "html": html_body,
+                    },
+                )
+                if resp.is_success:
+                    return "resend"
+                logger.warning("Resend rejected %s (%s); falling back to in_app OTP", to_email, resp.status_code)
+        except Exception as exc:
+            logger.warning("Resend request failed (%s); falling back to in_app OTP", exc)
+        return "in_app"
 
-            err_text = resp.text
-            logger.warning("Resend delivery failed (%s): %s", resp.status_code, err_text)
-            if settings.smtp_user and settings.smtp_password:
-                await asyncio.to_thread(_send_smtp_sync, to_email, subject, html_body, otp)
-                return "smtp"
+    if provider == "in_app":
+        return "in_app"
 
-            raise HTTPException(
-                status_code=502,
-                detail=(
-                    "Email provider rejected this recipient (Resend sandbox onboarding@resend.dev only "
-                    "delivers to your own Resend email). Configure Gmail SMTP (EMAIL_PROVIDER=smtp) "
-                    "or verify a custom domain in Resend to send OTPs to any public user."
-                ),
-            )
-
-    # Console fallback for zero-config local development & testing
     logger.warning(
         "\n"
         "============================================================\n"

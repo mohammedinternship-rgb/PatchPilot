@@ -65,6 +65,7 @@ export default function LoginPage() {
   const [cooldown, setCooldown] = useState(0);
   const [shakeKey, setShakeKey] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
+  const [inAppOtp, setInAppOtp] = useState<string | null>(null);
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const emailInputRef = useRef<HTMLInputElement | null>(null);
@@ -84,16 +85,22 @@ export default function LoginPage() {
     e?.preventDefault();
     if (!email.trim()) return;
     setErrorMsg("");
+    setInAppOtp(null);
     setSubmitting(true);
     try {
       const res = await patchPilotApi.auth.requestOtp(email.trim(), fullName.trim());
       setCooldown(res.cooldown_seconds || 60);
       setStep("otp");
-      toast.success(
-        res.email_driver === "console"
-          ? "6-digit code logged to backend console (dev mode)."
-          : `Verification code sent to ${res.email}`
-      );
+      if (res.demo_otp) {
+        setInAppOtp(res.demo_otp);
+        toast.success(`Verification code ready: ${res.demo_otp}`);
+      } else {
+        toast.success(
+          res.email_driver === "console"
+            ? "6-digit code logged to backend console (dev mode)."
+            : `Verification code sent to ${res.email}`
+        );
+      }
       setTimeout(() => inputRefs.current[0]?.focus(), 120);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to send code";
@@ -407,6 +414,14 @@ export default function LoginPage() {
                       <p className="mt-1 text-xs text-zinc-400">
                         Sent to <span className="font-medium text-emerald-300">{email}</span>
                       </p>
+                      {inAppOtp && (
+                        <div className="mt-3 flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
+                          <span className="text-emerald-200">Instant OTP:</span>
+                          <span className="font-mono text-sm font-bold tracking-widest text-emerald-300">
+                            {inAppOtp}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <motion.div

@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     jwt_secret_key: str = "patchpilot-dev-secret-change-in-production"
     jwt_algorithm: str = "HS256"
     jwt_expire_days: int = 7
-    email_provider: Literal["smtp", "resend", "console"] = "console"
+    email_provider: Literal["smtp", "resend", "in_app", "console"] = "console"
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = 587
     smtp_user: str = ""

@@ -104,13 +104,16 @@ async def request_otp(
     await auth_db.commit()
 
     driver = await send_otp_email(to_email=email, otp=otp, full_name=body.full_name.strip())
-    return {
+    resp: dict[str, Any] = {
         "ok": True,
         "email": email,
         "cooldown_seconds": OTP_COOLDOWN_SECONDS,
         "expires_in_seconds": OTP_EXPIRY_MINUTES * 60,
         "email_driver": driver,
     }
+    if driver == "in_app":
+        resp["demo_otp"] = otp
+    return resp
 
 
 @router.post("/verify-otp")

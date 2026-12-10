@@ -98,7 +98,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const patchPilotApi = {
   auth: {
     requestOtp: (email: string, full_name = "") =>
-      request<{ ok: boolean; email: string; cooldown_seconds: number; email_driver: string }>(
+      request<{
+        ok: boolean;
+        email: string;
+        cooldown_seconds: number;
+        email_driver: string;
+        demo_otp?: string;
+      }>(
         "/api/auth/request-otp",
         {
           method: "POST",
