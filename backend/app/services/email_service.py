@@ -5,6 +5,7 @@ import logging
 import smtplib
 from email.message import EmailMessage
 
+from fastapi import HTTPException
 import httpx
 
 from app.config import get_settings
@@ -81,8 +82,23 @@ async def send_otp_email(to_email: str, otp: str, full_name: str = "") -> str:
                     "html": html_body,
                 },
             )
-            resp.raise_for_status()
-        return "resend"
+            if resp.is_success:
+                return "resend"
+
+            err_text = resp.text
+            logger.warning("Resend delivery failed (%s): %s", resp.status_code, err_text)
+            if settings.smtp_user and settings.smtp_password:
+                await asyncio.to_thread(_send_smtp_sync, to_email, subject, html_body, otp)
+                return "smtp"
+
+            raise HTTPException(
+                status_code=502,
+                detail=(
+                    "Email provider rejected this recipient (Resend sandbox onboarding@resend.dev only "
+                    "delivers to your own Resend email). Configure Gmail SMTP (EMAIL_PROVIDER=smtp) "
+                    "or verify a custom domain in Resend to send OTPs to any public user."
+                ),
+            )
 
     # Console fallback for zero-config local development & testing
     logger.warning(

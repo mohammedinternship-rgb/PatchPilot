@@ -70,6 +70,11 @@ export default function LoginPage() {
   const emailInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    fetch(`${apiBase}/health`, { mode: "cors" }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (cooldown <= 0) return;
     const timer = setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
     return () => clearInterval(timer);
