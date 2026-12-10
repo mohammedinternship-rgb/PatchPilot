@@ -1,0 +1,52 @@
+{
+  "name": "PatchPilot Autonomous Bug Triage & HITL Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "patchpilot-intake",
+        "responseMode": "onReceived"
+      },
+      "id": "1",
+      "name": "GitHub / Sentry Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{$env.PATCHPILOT_BACKEND_URL || 'http://localhost:8000'}}/api/runs",
+        "method": "POST",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"repo\": $json.repository?.full_name || $json.repo || \"acme-corp/billing-service\", \"title\": $json.issue?.title || $json.title || \"Automated Bug Alert\", \"description\": $json.issue?.body || $json.message || \"\", \"source\": \"n8n\"}"
+      },
+      "id": "2",
+      "name": "Trigger PatchPilot Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [520, 300]
+    },
+    {
+      "parameters": {
+        "channel": "={{$env.SLACK_CHANNEL_ID || '#eng-patchpilot'}}",
+        "text": "=PatchPilot Run `{{$json.id}}` paused at HITL Gate for *{{$json.repo}}*: {{$json.title}}\nInspect & Approve: {{$env.PATCHPILOT_FRONTEND_URL || 'http://localhost:3000'}}/runs/{{$json.id}}\n_PatchPilot • Autonomous bug-fixing with human-in-the-loop control._"
+      },
+      "id": "3",
+      "name": "Notify Slack HITL Gate",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [800, 300]
+    }
+  ],
+  "connections": {
+    "GitHub / Sentry Webhook Trigger": {
+      "main": [[{ "node": "Trigger PatchPilot Agent", "type": "main", "index": 0 }]]
+    },
+    "Trigger PatchPilot Agent": {
+      "main": [[{ "node": "Notify Slack HITL Gate", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {}
+}
