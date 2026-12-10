@@ -1,4 +1,4 @@
-"""Free-tier Email OTP service supporting Gmail SMTP, Resend API, In-App, and Console fallback."""
+"""Free-tier Email OTP service supporting Brevo HTTP API, Gmail SMTP, Resend API, and Console."""
 
 import asyncio
 import logging
@@ -6,6 +6,7 @@ import smtplib
 from email.message import EmailMessage
 from email.utils import parseaddr
 
+from fastapi import HTTPException
 import httpx
 
 from app.config import get_settings
@@ -15,7 +16,7 @@ settings = get_settings()
 
 
 def build_otp_email_html(otp: str, full_name: str = "") -> str:
-    """Build a bright, minimalist PatchPilot HTML verification email."""
+    """Build a dark-emerald/clean PatchPilot HTML verification email."""
     greeting = f"Hi {full_name}," if full_name else "Hello,"
     return f"""<!DOCTYPE html>
 <html>
@@ -58,73 +59,78 @@ def _send_smtp_sync(to_email: str, subject: str, html_body: str, otp: str) -> No
 
 
 async def send_otp_email(to_email: str, otp: str, full_name: str = "") -> str:
-    """Send 6-digit OTP via configured provider (brevo | smtp | resend | in_app | console).
-
-    Uses HTTPS APIs (Brevo / Resend) or SMTP. If delivery fails or is blocked
-    (e.g. Render free tier blocks port 587), cleanly falls back to 'in_app'.
-    """
+    """Send 6-digit OTP strictly via configured email provider (no on-screen OTP leak)."""
     subject = f"{otp} is your PatchPilot verification code"
     html_body = build_otp_email_html(otp=otp, full_name=full_name)
     provider = settings.email_provider.lower()
 
-    if provider == "brevo" and settings.brevo_api_key:
+    if provider == "brevo":
+        if not settings.brevo_api_key:
+            raise HTTPException(status_code=500, detail="BREVO_API_KEY is not configured on the server.")
         sender_name, sender_email = parseaddr(settings.email_from)
-        try:
-            async with httpx.AsyncClient(timeout=8.0) as client:
-                resp = await client.post(
-                    "https://api.brevo.com/v3/smtp/email",
-                    headers={
-                        "api-key": settings.brevo_api_key,
-                        "Content-Type": "application/json",
-                        "Accept": "application/json",
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                "https://api.brevo.com/v3/smtp/email",
+                headers={
+                    "api-key": settings.brevo_api_key,
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+                json={
+                    "sender": {
+                        "name": sender_name or "PatchPilot",
+                        "email": sender_email or settings.email_from,
                     },
-                    json={
-                        "sender": {
-                            "name": sender_name or "PatchPilot",
-                            "email": sender_email or settings.email_from,
-                        },
-                        "to": [{"email": to_email}],
-                        "subject": subject,
-                        "htmlContent": html_body,
-                    },
-                )
-                if resp.is_success:
-                    return "brevo"
-                logger.warning("Brevo rejected %s (%s): %s", to_email, resp.status_code, resp.text)
-        except Exception as exc:
-            logger.warning("Brevo request failed (%s); falling back to in_app OTP", exc)
-        return "in_app"
+                    "to": [{"email": to_email}],
+                    "subject": subject,
+                    "htmlContent": html_body,
+                },
+            )
+            if resp.is_success:
+                return "brevo"
+            logger.warning("Brevo failed for %s (%s): %s", to_email, resp.status_code, resp.text)
+            raise HTTPException(
+                status_code=502,
+                detail=f"Brevo email delivery failed ({resp.status_code}): {resp.text}",
+            )
 
-    if provider == "smtp" and settings.smtp_user and settings.smtp_password:
+    if provider == "smtp":
+        if not settings.smtp_user or not settings.smtp_password:
+            raise HTTPException(status_code=500, detail="SMTP_USER / SMTP_PASSWORD not configured.")
         try:
             await asyncio.to_thread(_send_smtp_sync, to_email, subject, html_body, otp)
             return "smtp"
         except Exception as exc:
-            logger.warning("SMTP delivery failed (%s); falling back to in_app OTP", exc)
-            return "in_app"
+            logger.warning("SMTP delivery failed (%s)", exc)
+            raise HTTPException(
+                status_code=502,
+                detail=f"SMTP email delivery failed ({exc}). On Render free tier, use EMAIL_PROVIDER=brevo (HTTPS).",
+            ) from exc
 
-    if provider == "resend" and settings.resend_api_key:
-        try:
-            async with httpx.AsyncClient(timeout=8.0) as client:
-                resp = await client.post(
-                    "https://api.resend.com/emails",
-                    headers={
-                        "Authorization": f"Bearer {settings.resend_api_key}",
-                        "Content-Type": "application/json",
-                    },
-                    json={
-                        "from": settings.email_from,
-                        "to": [to_email],
-                        "subject": subject,
-                        "html": html_body,
-                    },
-                )
-                if resp.is_success:
-                    return "resend"
-                logger.warning("Resend rejected %s (%s); falling back to in_app OTP", to_email, resp.status_code)
-        except Exception as exc:
-            logger.warning("Resend request failed (%s); falling back to in_app OTP", exc)
-        return "in_app"
+    if provider == "resend":
+        if not settings.resend_api_key:
+            raise HTTPException(status_code=500, detail="RESEND_API_KEY is not configured.")
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.post(
+                "https://api.resend.com/emails",
+                headers={
+                    "Authorization": f"Bearer {settings.resend_api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "from": settings.email_from,
+                    "to": [to_email],
+                    "subject": subject,
+                    "html": html_body,
+                },
+            )
+            if resp.is_success:
+                return "resend"
+            logger.warning("Resend failed for %s (%s): %s", to_email, resp.status_code, resp.text)
+            raise HTTPException(
+                status_code=502,
+                detail=f"Resend email delivery failed ({resp.status_code}): {resp.text}",
+            )
 
     if provider == "in_app":
         return "in_app"
