@@ -4,6 +4,7 @@ import asyncio
 import logging
 import smtplib
 from email.message import EmailMessage
+from email.utils import parseaddr
 
 import httpx
 
@@ -57,15 +58,42 @@ def _send_smtp_sync(to_email: str, subject: str, html_body: str, otp: str) -> No
 
 
 async def send_otp_email(to_email: str, otp: str, full_name: str = "") -> str:
-    """Send 6-digit OTP via configured provider (smtp | resend | in_app | console).
+    """Send 6-digit OTP via configured provider (brevo | smtp | resend | in_app | console).
 
-    If SMTP is blocked (e.g. Render free tier blocks port 587) or Resend rejects an
-    unverified domain recipient, cleanly falls back to 'in_app' so public users
-    can still verify and receive their isolated database without 500 errors.
+    Uses HTTPS APIs (Brevo / Resend) or SMTP. If delivery fails or is blocked
+    (e.g. Render free tier blocks port 587), cleanly falls back to 'in_app'.
     """
     subject = f"{otp} is your PatchPilot verification code"
     html_body = build_otp_email_html(otp=otp, full_name=full_name)
     provider = settings.email_provider.lower()
+
+    if provider == "brevo" and settings.brevo_api_key:
+        sender_name, sender_email = parseaddr(settings.email_from)
+        try:
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                resp = await client.post(
+                    "https://api.brevo.com/v3/smtp/email",
+                    headers={
+                        "api-key": settings.brevo_api_key,
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                    },
+                    json={
+                        "sender": {
+                            "name": sender_name or "PatchPilot",
+                            "email": sender_email or settings.email_from,
+                        },
+                        "to": [{"email": to_email}],
+                        "subject": subject,
+                        "htmlContent": html_body,
+                    },
+                )
+                if resp.is_success:
+                    return "brevo"
+                logger.warning("Brevo rejected %s (%s): %s", to_email, resp.status_code, resp.text)
+        except Exception as exc:
+            logger.warning("Brevo request failed (%s); falling back to in_app OTP", exc)
+        return "in_app"
 
     if provider == "smtp" and settings.smtp_user and settings.smtp_password:
         try:
