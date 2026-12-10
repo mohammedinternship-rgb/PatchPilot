@@ -39,16 +39,16 @@ export function HitlControls({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+          className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
               <div>
-                <h3 className="text-sm font-semibold text-emerald-900">
-                  Approved & Draft PR Opened
+                <h3 className="text-sm font-semibold text-emerald-300">
+                  Approved &amp; Draft PR Opened
                 </h3>
-                <p className="mt-0.5 text-xs text-emerald-700">
+                <p className="mt-0.5 text-xs text-emerald-200/80">
                   LangGraph resumed from Postgres checkpoint and created the Draft Pull Request.
                 </p>
               </div>
@@ -59,7 +59,7 @@ export function HitlControls({
               href={prUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-emerald-700 transition-colors"
+              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-400 px-4 py-2 text-xs font-semibold text-zinc-950 shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:from-emerald-400 hover:to-teal-300 transition-all"
             >
               View Draft PR
               <ExternalLink className="h-3.5 w-3.5" />
@@ -73,15 +73,15 @@ export function HitlControls({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="rounded-xl border border-rose-200 bg-rose-50/70 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+          className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-5"
         >
           <div className="flex items-start gap-3">
-            <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
+            <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
             <div>
-              <h3 className="text-sm font-semibold text-rose-900">
+              <h3 className="text-sm font-semibold text-rose-300">
                 Patch Rejected at HITL Gate
               </h3>
-              <p className="mt-0.5 text-xs text-rose-700">
+              <p className="mt-0.5 text-xs text-rose-200/80">
                 Execution halted. No pull request was opened.
               </p>
             </div>
@@ -94,17 +94,17 @@ export function HitlControls({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+          className="rounded-xl border border-amber-400/40 bg-amber-500/10 p-5"
         >
           <div className="flex items-start gap-3">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
             <div className="flex-1">
-              <h3 className="text-sm font-semibold text-amber-950">
+              <h3 className="text-sm font-semibold text-amber-200">
                 Human-in-the-Loop Approval Required
               </h3>
-              <p className="mt-1 text-xs text-amber-800">
+              <p className="mt-1 text-xs text-amber-100/80">
                 LangGraph execution is paused before{" "}
-                <code className="rounded bg-amber-100/80 px-1.5 py-0.5 font-mono text-[11px] text-amber-900">
+                <code className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] text-amber-200">
                   pr_creator
                 </code>
                 . Review the git diff and sandbox test logs, then approve or reject.
@@ -116,7 +116,7 @@ export function HitlControls({
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="Optional review note (e.g. LGTM, ship draft PR)..."
-                  className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-950 placeholder-zinc-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
+                  className="flex-1 rounded-lg border border-zinc-700 bg-[#071012] px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/20"
                 />
                 <div className="flex items-center gap-2">
                   <motion.button
@@ -124,17 +124,17 @@ export function HitlControls({
                     whileTap={{ scale: 0.98 }}
                     onClick={() => handleAction(onApprove)}
                     disabled={submitting}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-400 px-3.5 py-2 text-xs font-semibold text-zinc-950 shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:from-emerald-400 hover:to-teal-300 disabled:opacity-50 transition-all"
                   >
                     <Check className="h-3.5 w-3.5" />
-                    Approve & Open PR
+                    Approve &amp; Open PR
                   </motion.button>
                   <motion.button
                     whileHover={{ y: -1 }}
                     whileTap={{ scale: 0.98 }}
                     onClick={() => handleAction(onReject)}
                     disabled={submitting}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-xs font-medium text-rose-700 shadow-sm hover:bg-rose-50 disabled:opacity-50 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-medium text-rose-200 hover:bg-rose-500/25 disabled:opacity-50 transition-colors"
                   >
                     <X className="h-3.5 w-3.5" />
                     Reject

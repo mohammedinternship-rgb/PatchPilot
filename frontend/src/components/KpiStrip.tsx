@@ -9,30 +9,30 @@ export function KpiStrip({ metrics }: { metrics: DashboardMetrics }) {
       label: "Total Agent Runs",
       value: metrics.total_runs,
       icon: Activity,
-      tint: "text-indigo-600 bg-indigo-50 border-indigo-200",
+      tint: "text-cyan-400 bg-cyan-500/10 border-cyan-500/25",
     },
     {
       label: "Awaiting HITL Gate",
       value: metrics.awaiting_approval,
       icon: Clock,
-      tint: "text-amber-600 bg-amber-50 border-amber-200",
+      tint: "text-amber-400 bg-amber-500/10 border-amber-500/25",
     },
     {
       label: "Draft PRs Opened",
       value: metrics.completed_prs,
       icon: GitPullRequest,
-      tint: "text-emerald-600 bg-emerald-50 border-emerald-200",
+      tint: "text-emerald-400 bg-emerald-500/10 border-emerald-500/25",
     },
     {
       label: "Sandbox Pass Rate",
       value: `${metrics.pass_rate}%`,
       icon: CheckCircle2,
-      tint: "text-zinc-700 bg-zinc-100 border-zinc-200",
+      tint: "text-teal-300 bg-teal-500/10 border-teal-500/25",
     },
   ];
 
   return (
-    <div className="grid grid-cols-1 divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+    <div className="grid grid-cols-1 divide-y divide-emerald-500/15 overflow-hidden rounded-xl border border-emerald-500/20 bg-[#0B1518]/90 backdrop-blur-sm sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
       {items.map((item) => {
         const Icon = item.icon;
         return (
@@ -41,10 +41,10 @@ export function KpiStrip({ metrics }: { metrics: DashboardMetrics }) {
             className="flex items-center justify-between px-5 py-4"
           >
             <div>
-              <span className="text-xs font-medium text-zinc-500">
+              <span className="text-xs font-medium text-zinc-400">
                 {item.label}
               </span>
-              <div className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950">
+              <div className="mt-1 text-2xl font-semibold tracking-tight text-white">
                 {item.value}
               </div>
             </div>

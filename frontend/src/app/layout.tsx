@@ -28,12 +28,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen bg-[#F9FAFB] font-sans text-zinc-950 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+    <html lang="en" className={`dark ${inter.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-screen bg-cyber-grid font-sans text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
         <MotionProvider>
           <AuthProvider>
             {children}
-            <Toaster richColors position="bottom-right" theme="light" />
+            <Toaster richColors position="bottom-right" theme="dark" />
           </AuthProvider>
         </MotionProvider>
       </body>

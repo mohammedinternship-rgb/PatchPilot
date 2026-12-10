@@ -3,7 +3,17 @@
 @tailwind utilities;
 
 body {
-  background-color: #f9fafb;
-  color: #09090b;
+  background-color: #060d0e;
+  color: #ecfdf5;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.bg-cyber-grid {
+  background-color: #060d0e;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% 10%, rgba(16, 185, 129, 0.12), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 85% 80%, rgba(34, 211, 238, 0.08), transparent 60%),
+    linear-gradient(to right, rgba(16, 185, 129, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(16, 185, 129, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
 }

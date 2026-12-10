@@ -15,7 +15,7 @@ const STEPS = [
 function AnimatedCheckmark() {
   return (
     <svg
-      className="h-4 w-4 text-emerald-600 shrink-0"
+      className="h-4 w-4 shrink-0 text-emerald-400"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -55,29 +55,28 @@ export function AgentStepTracker({
   );
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+    <div className="rounded-xl border border-emerald-500/20 bg-[#0B1518]/90 p-5 backdrop-blur-sm">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-zinc-950">
+        <h3 className="text-sm font-semibold text-white">
           LangGraph Execution Pipeline
         </h3>
-        <span className="text-xs font-medium text-zinc-500">
+        <span className="font-mono text-xs font-medium text-emerald-300">
           {status === "completed"
             ? "6 / 6 steps complete"
             : `Step ${Math.max(1, activeIdx + 1)} of ${STEPS.length}`}
         </span>
       </div>
 
-      {/* Smoothly animated connecting progress bar */}
-      <div className="relative mb-5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+      <div className="relative mb-5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
         <motion.div
           className={`h-full rounded-full ${
             status === "rejected" || status === "failed"
               ? "bg-rose-500"
               : status === "awaiting_approval"
-              ? "bg-amber-500"
+              ? "bg-amber-400"
               : status === "completed"
-              ? "bg-emerald-500"
-              : "bg-indigo-600"
+              ? "bg-emerald-400"
+              : "bg-cyan-400"
           }`}
           initial={{ width: 0 }}
           animate={{ width: `${progressPct}%` }}
@@ -102,40 +101,40 @@ export function AgentStepTracker({
               key={step.key}
               className={`relative rounded-lg border p-3 transition-colors ${
                 isPaused
-                  ? "border-amber-200 bg-amber-50/80"
+                  ? "border-amber-400/40 bg-amber-500/10"
                   : isRejected
-                  ? "border-rose-200 bg-rose-50/80"
+                  ? "border-rose-400/40 bg-rose-500/10"
                   : isCompleted
-                  ? "border-emerald-200 bg-emerald-50/50"
+                  ? "border-emerald-500/35 bg-emerald-500/10"
                   : isCurrent
-                  ? "border-indigo-200 bg-indigo-50/70"
-                  : "border-zinc-200 bg-zinc-50/50"
+                  ? "border-cyan-400/45 bg-cyan-500/10"
+                  : "border-zinc-800 bg-[#071012]"
               }`}
             >
               <div className="flex items-center gap-2">
                 {isPaused ? (
-                  <PauseCircle className="h-4 w-4 shrink-0 text-amber-600" />
+                  <PauseCircle className="h-4 w-4 shrink-0 text-amber-400" />
                 ) : isRejected ? (
-                  <XCircle className="h-4 w-4 shrink-0 text-rose-600" />
+                  <XCircle className="h-4 w-4 shrink-0 text-rose-400" />
                 ) : isCompleted ? (
                   <AnimatedCheckmark />
                 ) : isCurrent ? (
                   <span className="relative flex h-4 w-4 shrink-0 items-center justify-center">
                     <motion.span
-                      className="absolute h-4 w-4 rounded-full bg-indigo-400"
+                      className="absolute h-4 w-4 rounded-full bg-cyan-400"
                       animate={{ scale: [1, 1.7, 1], opacity: [0.5, 0, 0.5] }}
                       transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
                     />
-                    <span className="relative h-2 w-2 rounded-full bg-indigo-600" />
+                    <span className="relative h-2 w-2 rounded-full bg-cyan-400" />
                   </span>
                 ) : (
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-zinc-300 bg-white" />
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full border border-zinc-600 bg-zinc-900" />
                 )}
-                <span className="truncate text-xs font-semibold text-zinc-950">
+                <span className="truncate text-xs font-semibold text-white">
                   {step.label}
                 </span>
               </div>
-              <p className="mt-1 text-[11px] text-zinc-500">{step.desc}</p>
+              <p className="mt-1 text-[11px] text-zinc-400">{step.desc}</p>
             </div>
           );
         })}
