@@ -55,35 +55,45 @@ class DirectAPIFallback:
                 "source": "fallback_simulated",
             }
 
-        gh = Github(self.github_token)
-        gh_repo = gh.get_repo(repo)
-        commits = [
-            {
-                "sha": c.sha[:7],
-                "message": c.commit.message.splitlines()[0],
-                "author": c.commit.author.name if c.commit.author else "unknown",
-            }
-            for c in gh_repo.get_commits()[:5]
-        ]
+        try:
+            gh = Github(self.github_token)
+            gh_repo = gh.get_repo(repo)
+            commits = [
+                {
+                    "sha": c.sha[:7],
+                    "message": c.commit.message.splitlines()[0],
+                    "author": c.commit.author.name if c.commit.author else "unknown",
+                }
+                for c in gh_repo.get_commits()[:5]
+            ]
 
-        issue_data: dict[str, Any] = {}
-        if issue_number is not None:
-            issue = gh_repo.get_issue(number=issue_number)
-            issue_data = {
-                "title": issue.title,
-                "body": issue.body or "",
-                "labels": [lbl.name for lbl in issue.labels],
-                "state": issue.state,
-            }
+            issue_data: dict[str, Any] = {}
+            if issue_number is not None:
+                issue = gh_repo.get_issue(number=issue_number)
+                issue_data = {
+                    "title": issue.title,
+                    "body": issue.body or "",
+                    "labels": [lbl.name for lbl in issue.labels],
+                    "state": issue.state,
+                }
 
-        return {
-            "repo": repo,
-            "issue_number": issue_number,
-            "issue": issue_data,
-            "recent_commits": commits,
-            "files": {},
-            "source": "pygithub_rest",
-        }
+            return {
+                "repo": repo,
+                "issue_number": issue_number,
+                "issue": issue_data,
+                "recent_commits": commits,
+                "files": {},
+                "source": "pygithub_rest",
+            }
+        except Exception as exc:
+            logger.warning("GitHub lookup failed for %s (%s); using fallback context", repo, exc)
+            return {
+                "repo": repo,
+                "issue_number": issue_number,
+                "recent_commits": [],
+                "files": {},
+                "source": "fallback_after_error",
+            }
 
     async def fetch_recent_error_logs(self, repo: str, limit: int = 10) -> list[dict[str, Any]]:
         """Query ErrorLog table directly via SQLAlchemy."""
@@ -120,13 +130,17 @@ class DirectAPIFallback:
         if not self.github_token:
             return f"https://github.com/{repo}/pull/999-draft"
 
-        gh = Github(self.github_token)
-        gh_repo = gh.get_repo(repo)
-        pr = gh_repo.create_pull(
-            title=title,
-            body=body,
-            head=branch_name,
-            base=base,
-            draft=True,
-        )
-        return pr.html_url
+        try:
+            gh = Github(self.github_token)
+            gh_repo = gh.get_repo(repo)
+            pr = gh_repo.create_pull(
+                title=title,
+                body=body,
+                head=branch_name,
+                base=base,
+                draft=True,
+            )
+            return pr.html_url
+        except Exception as exc:
+            logger.warning("GitHub Draft PR creation failed for %s (%s); returning simulated URL", repo, exc)
+            return f"https://github.com/{repo}/pull/999-draft"

@@ -67,22 +67,27 @@ async def test_writer(state: AgentState) -> dict[str, Any]:
     repo_files = state.get("repo_files") or {}
     repro_path = state.get("repro_test_path") or "tests/test_repro_bug.py"
 
+    test_code = ""
     if llm is not None:
-        prompt = (
-            f"Issue Title: {state.get('title')}\n"
-            f"Description: {state.get('description')}\n"
-            f"Files:\n{json.dumps(repo_files, indent=2)}\n\n"
-            "Write a concise pytest unit test that reproduces this bug and fails on the current code. "
-            "Return only Python code in a ```python block."
-        )
-        resp = await llm.ainvoke(
-            [
-                SystemMessage(content="You are PatchPilot's test reproduction agent."),
-                HumanMessage(content=prompt),
-            ]
-        )
-        test_code = _extract_code_block(str(resp.content))
-    else:
+        try:
+            prompt = (
+                f"Issue Title: {state.get('title')}\n"
+                f"Description: {state.get('description')}\n"
+                f"Files:\n{json.dumps(repo_files, indent=2)}\n\n"
+                "Write a concise pytest unit test that reproduces this bug and fails on the current code. "
+                "Return only Python code in a ```python block."
+            )
+            resp = await llm.ainvoke(
+                [
+                    SystemMessage(content="You are PatchPilot's test reproduction agent."),
+                    HumanMessage(content=prompt),
+                ]
+            )
+            test_code = _extract_code_block(str(resp.content))
+        except Exception as exc:
+            logger.warning("LLM test_writer failed (%s); using deterministic fallback", exc)
+
+    if not test_code:
         test_code = (
             "import pytest\n"
             "from billing.calculator import calculate_total\n\n"
@@ -114,29 +119,32 @@ async def patch_generator(state: AgentState) -> dict[str, Any]:
     repo_files = dict(state.get("repo_files") or {})
     patched_files = dict(state.get("patched_files") or repo_files)
 
+    llm_patched = False
     if llm is not None:
-        prompt = (
-            f"Iteration {iteration}. Fix the failing test below.\n"
-            f"Issue: {state.get('title')}\n"
-            f"Test ({state.get('repro_test_path')}):\n{state.get('repro_test_code')}\n"
-            f"Last test logs:\n{state.get('test_logs', 'Initial run')}\n"
-            f"Current files:\n{json.dumps(patched_files, indent=2)}\n\n"
-            "Return JSON mapping file_path -> full updated file content."
-        )
-        resp = await llm.ainvoke(
-            [
-                SystemMessage(content="You are PatchPilot's autonomous patch generator. Return valid JSON only."),
-                HumanMessage(content=prompt),
-            ]
-        )
-        raw = str(resp.content).strip()
         try:
+            prompt = (
+                f"Iteration {iteration}. Fix the failing test below.\n"
+                f"Issue: {state.get('title')}\n"
+                f"Test ({state.get('repro_test_path')}):\n{state.get('repro_test_code')}\n"
+                f"Last test logs:\n{state.get('test_logs', 'Initial run')}\n"
+                f"Current files:\n{json.dumps(patched_files, indent=2)}\n\n"
+                "Return JSON mapping file_path -> full updated file content."
+            )
+            resp = await llm.ainvoke(
+                [
+                    SystemMessage(content="You are PatchPilot's autonomous patch generator. Return valid JSON only."),
+                    HumanMessage(content=prompt),
+                ]
+            )
+            raw = str(resp.content).strip()
             parsed = json.loads(_extract_code_block(raw))
             if isinstance(parsed, dict):
                 patched_files.update({str(k): str(v) for k, v in parsed.items()})
+                llm_patched = True
         except Exception as exc:
-            logger.warning("Failed to parse LLM patch JSON (%s); keeping existing files", exc)
-    else:
+            logger.warning("LLM patch_generator failed (%s); using fallback", exc)
+
+    if not llm_patched:
         target_file = "billing/calculator.py"
         if target_file in patched_files or not patched_files:
             patched_files[target_file] = (

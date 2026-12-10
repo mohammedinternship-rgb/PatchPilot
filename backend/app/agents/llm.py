@@ -20,6 +20,8 @@ def get_llm(provider: str | None = None) -> Any | None:
             model=settings.gemini_model,
             google_api_key=settings.google_api_key,
             temperature=0.1,
+            max_retries=2,
+            timeout=20,
         )
 
     if chosen == "groq" and settings.groq_api_key:
@@ -29,6 +31,8 @@ def get_llm(provider: str | None = None) -> Any | None:
             model=settings.groq_model,
             api_key=settings.groq_api_key,
             temperature=0.1,
+            max_retries=2,
+            timeout=20,
         )
 
     logger.info("No API key set for LLM provider '%s'; using deterministic demo/fallback mode.", chosen)

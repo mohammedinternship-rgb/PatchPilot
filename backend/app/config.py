@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     # LLM Provider (100% Free-tier compatible)
     llm_provider: Literal["gemini", "groq"] = "gemini"
     google_api_key: str = ""
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-2.5-flash"
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
 

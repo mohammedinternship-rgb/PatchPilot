@@ -20,6 +20,10 @@ settings = get_settings()
 _VALID_TENANT_RE = re.compile(r"^tenant_[a-zA-Z0-9_]{4,48}$")
 _sqlite_engines: dict[str, AsyncEngine] = {}
 _sqlite_sessionmakers: dict[str, async_sessionmaker[AsyncSession]] = {}
+_provisioned_tenants: set[str] = set()
+_SharedPgSessionLocal = async_sessionmaker(
+    shared_pg_engine, class_=AsyncSession, expire_on_commit=False
+)
 
 
 def validate_tenant_key(tenant_db_key: str) -> str:
@@ -48,8 +52,11 @@ def _get_sqlite_sessionmaker(tenant_db_key: str) -> async_sessionmaker[AsyncSess
 
 
 async def provision_tenant(tenant_db_key: str) -> None:
-    """Provision an isolated Postgres schema or SQLite database file for a user."""
+    """Provision an isolated Postgres schema or SQLite database file for a user (cached per process)."""
     key = validate_tenant_key(tenant_db_key)
+    if key in _provisioned_tenants:
+        return
+
     if settings.is_postgres:
         async with shared_pg_engine.begin() as conn:
             await conn.execute(text(f"CREATE SCHEMA IF NOT EXISTS {key}"))
@@ -61,6 +68,8 @@ async def provision_tenant(tenant_db_key: str) -> None:
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
 
+    _provisioned_tenants.add(key)
+
 
 @asynccontextmanager
 async def open_tenant_session(tenant_db_key: str) -> AsyncGenerator[AsyncSession, None]:
@@ -69,8 +78,7 @@ async def open_tenant_session(tenant_db_key: str) -> AsyncGenerator[AsyncSession
     await provision_tenant(key)
 
     if settings.is_postgres:
-        maker = async_sessionmaker(shared_pg_engine, class_=AsyncSession, expire_on_commit=False)
-        async with maker() as session:
+        async with _SharedPgSessionLocal() as session:
             await session.execute(text(f"SET LOCAL search_path TO {key}"))
             yield session
     else:

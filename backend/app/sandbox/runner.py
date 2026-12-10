@@ -35,5 +35,5 @@ class SandboxRunner:
     def extract_git_diff(self) -> str:
         """Extract unified git diff for all modified/untracked changes (excluding Python caches)."""
         self.sandbox.run("git add -N .")
-        res = self.sandbox.run("git diff -- . ':!*__pycache__*' ':!*.pyc' ':!*.pytest_cache*'")
+        res = self.sandbox.run('git diff -- . ":(exclude)*__pycache__*" ":(exclude)*.pyc" ":(exclude)*.pytest_cache*"')
         return res.stdout.strip()
