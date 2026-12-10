@@ -1,9 +1,9 @@
 """PatchPilot configuration loaded from environment variables."""
 
 from functools import lru_cache
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -82,6 +82,39 @@ class Settings(BaseSettings):
 
     # Demo Mode
     demo_mode: bool = True
+
+    @field_validator("environment", mode="before")
+    @classmethod
+    def _clean_env(cls, v: Any) -> str:
+        s = str(v).strip().lower() if v is not None else ""
+        return s or "development"
+
+    @field_validator("llm_provider", mode="before")
+    @classmethod
+    def _clean_llm(cls, v: Any) -> str:
+        s = str(v).strip().lower() if v is not None else ""
+        return s or "gemini"
+
+    @field_validator("email_provider", mode="before")
+    @classmethod
+    def _clean_email_provider(cls, v: Any) -> str:
+        s = str(v).strip().lower() if v is not None else ""
+        return s or "console"
+
+    @field_validator("smtp_port", mode="before")
+    @classmethod
+    def _clean_smtp_port(cls, v: Any) -> int:
+        if v is None or str(v).strip() == "":
+            return 587
+        return int(str(v).strip())
+
+    @field_validator("sandbox_timeout_seconds", "max_patch_iterations", "jwt_expire_days", mode="before")
+    @classmethod
+    def _clean_ints(cls, v: Any, info) -> int:
+        defaults = {"sandbox_timeout_seconds": 120, "max_patch_iterations": 3, "jwt_expire_days": 7}
+        if v is None or str(v).strip() == "":
+            return defaults[info.field_name]
+        return int(str(v).strip())
 
     @property
     def cors_origin_list(self) -> list[str]:
