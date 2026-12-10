@@ -55,7 +55,16 @@ class SandboxManager:
             try:
                 from e2b_code_interpreter import Sandbox
 
-                self._e2b_sandbox = Sandbox(api_key=self.e2b_api_key, timeout=settings.sandbox_timeout_seconds)
+                if hasattr(Sandbox, "create"):
+                    self._e2b_sandbox = Sandbox.create(
+                        api_key=self.e2b_api_key,
+                        timeout=settings.sandbox_timeout_seconds,
+                    )
+                else:
+                    self._e2b_sandbox = Sandbox(
+                        api_key=self.e2b_api_key,
+                        timeout=settings.sandbox_timeout_seconds,
+                    )
                 return self
             except Exception as exc:
                 logger.warning("Failed to start E2B sandbox, falling back to subprocess: %s", exc)
