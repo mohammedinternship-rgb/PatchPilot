@@ -30,6 +30,6 @@ services:
       - key: SLACK_CHANNEL_ID
         sync: false
       - key: FRONTEND_URL
-        value: https://patchpilot.vercel.app
+        value: https://patchpilot-umber.vercel.app
       - key: CORS_ORIGINS
-        value: https://patchpilot.vercel.app
+        value: https://patchpilot-umber.vercel.app

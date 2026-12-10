@@ -181,12 +181,13 @@ async def verify_otp(
     await provision_tenant(user.tenant_db_key)
 
     token = create_access_token(user)
+    is_prod = settings.environment == "production"
     response.set_cookie(
         key=AUTH_COOKIE_NAME,
         value=token,
         httponly=True,
-        samesite="lax",
-        secure=settings.environment == "production",
+        samesite="none" if is_prod else "lax",
+        secure=is_prod,
         max_age=settings.jwt_expire_days * 24 * 60 * 60,
         path="/",
     )

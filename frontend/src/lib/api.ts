@@ -48,13 +48,35 @@ export interface DashboardMetrics {
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const TOKEN_KEY = "patchpilot_access_token";
+
+function getStoredToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setStoredToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) window.localStorage.setItem(TOKEN_KEY, token);
+    else window.localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = getStoredToken();
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers || {}),
     },
     cache: "no-store",
@@ -83,13 +105,22 @@ export const patchPilotApi = {
           body: JSON.stringify({ email, full_name }),
         }
       ),
-    verifyOtp: (email: string, otp: string, full_name = "") =>
-      request<{ ok: boolean; access_token: string; user: AuthUser }>("/api/auth/verify-otp", {
-        method: "POST",
-        body: JSON.stringify({ email, otp, full_name }),
-      }),
+    verifyOtp: async (email: string, otp: string, full_name = "") => {
+      const res = await request<{ ok: boolean; access_token: string; user: AuthUser }>(
+        "/api/auth/verify-otp",
+        {
+          method: "POST",
+          body: JSON.stringify({ email, otp, full_name }),
+        }
+      );
+      if (res.access_token) setStoredToken(res.access_token);
+      return res;
+    },
     me: () => request<{ user: AuthUser }>("/api/auth/me"),
-    logout: () => request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+    logout: async () => {
+      setStoredToken(null);
+      return request<{ ok: boolean }>("/api/auth/logout", { method: "POST" });
+    },
   },
   listRuns: () => request<PatchRun[]>("/api/runs"),
   getRun: (id: string) => request<PatchRun>(`/api/runs/${id}`),
